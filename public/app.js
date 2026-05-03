@@ -81,14 +81,14 @@ function App() {
   ];
 
   return html`
-    <div class="min-h-screen bg-stone-50 text-stone-900 pb-24 md:pb-0">
+    <div class="min-h-screen bg-stone-50 text-stone-900">
       <${Header} />
+      <${TabBar} tabs=${tabs} active=${state.activeTab} onSelect=${(id) => set({ activeTab: id })} />
       <main class="max-w-5xl mx-auto px-4 md:px-6 py-4 md:py-8">
         ${state.activeTab === "plan"   && html`<${MealPlanView}   state=${state} set=${set} />`}
         ${state.activeTab === "shop"   && html`<${ShoppingView}   state=${state} set=${set} />`}
         ${state.activeTab === "pantry" && html`<${PantryView}     state=${state} set=${set} />`}
       </main>
-      <${TabBar} tabs=${tabs} active=${state.activeTab} onSelect=${(id) => set({ activeTab: id })} />
     </div>
   `;
 }
@@ -96,7 +96,7 @@ function App() {
 // ───────── Header ─────────
 function Header() {
   return html`
-    <header class="bg-white border-b border-stone-200 sticky top-0 z-20 print:hidden">
+    <header class="bg-white border-b border-stone-200 print:hidden">
       <div class="max-w-5xl mx-auto px-4 md:px-6 py-3 flex items-baseline gap-3">
         <h1 class="text-lg md:text-xl font-bold tracking-tight">Cooking, Oakland</h1>
         <span class="text-xs text-stone-500">May 3 – Sept 11, 2026</span>
@@ -108,7 +108,7 @@ function Header() {
 // ───────── Bottom Tab Bar (mobile) / top (desktop) ─────────
 function TabBar({ tabs, active, onSelect }) {
   return html`
-    <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-stone-200 z-30 md:static md:border-t-0 md:border-b md:bg-stone-50 print:hidden">
+    <nav class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-stone-200 print:hidden">
       <div class="max-w-5xl mx-auto px-2 md:px-6 grid grid-cols-3 md:flex md:gap-2 md:py-2">
         ${tabs.map((t) => {
           const isActive = active === t.id;
@@ -116,13 +116,13 @@ function TabBar({ tabs, active, onSelect }) {
             <button
               key=${t.id}
               onClick=${() => onSelect(t.id)}
-              class=${`flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 py-2 md:py-2 md:px-4 md:rounded-lg text-xs md:text-sm font-medium transition-colors ${
+              class=${`flex flex-row items-center justify-center gap-1.5 md:gap-2 py-2.5 md:py-2 md:px-4 md:rounded-lg text-sm font-medium transition-colors ${
                 isActive
-                  ? "text-emerald-700 md:bg-emerald-100 md:text-emerald-800"
-                  : "text-stone-500 hover:text-stone-900 md:hover:bg-stone-200"
+                  ? "text-emerald-700 md:bg-emerald-100 md:text-emerald-800 border-b-2 border-emerald-600 md:border-b-0"
+                  : "text-stone-500 hover:text-stone-900 md:hover:bg-stone-200 border-b-2 border-transparent md:border-b-0"
               }`}
             >
-              <span class="text-lg md:text-base">${t.icon}</span>
+              <span class="text-base">${t.icon}</span>
               <span>${t.label}</span>
             </button>
           `;
