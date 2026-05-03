@@ -1,0 +1,9 @@
+node_modules/
+.wrangler/
+.dev.vars
+.DS_Store
+*.log
+
+# Local build artifacts (Tailwind output is committed since it's the deployed CSS;
+# uncomment the next line if you start regenerating it on every commit)
+# public/tailwind.css

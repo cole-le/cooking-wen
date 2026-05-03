@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#fafaf9" />
+<title>Cooking, Oakland — meal plan & shopping</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%9A%3C/text%3E%3C/svg%3E" />
+
+<link rel="stylesheet" href="./tailwind.css" />
+<link rel="preconnect" href="https://images.weserv.nl" crossorigin />
+<link rel="preconnect" href="https://esm.sh" crossorigin />
+<!-- Start fetching React + HTM immediately, in parallel with app.js parsing -->
+<link rel="modulepreload" href="https://esm.sh/react@18.3.1" crossorigin />
+<link rel="modulepreload" href="https://esm.sh/react-dom@18.3.1/client" crossorigin />
+<link rel="modulepreload" href="https://esm.sh/htm@3.1.1" crossorigin />
+<link rel="modulepreload" href="./data/images.js" />
+<link rel="modulepreload" href="./data/mealplan.js" />
+<link rel="modulepreload" href="./data/pantry.js" />
+
+<style>
+  /* Smooth iOS-style scroll on the week selector */
+  .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+  /* Kill the scroll bar in week pills */
+  .overflow-x-auto::-webkit-scrollbar { display: none; }
+
+  /* Print: hide nav/buttons, expand cards */
+  @media print {
+    body { background: white !important; }
+    .print\\:hidden { display: none !important; }
+  }
+
+  /* Slight font weight bump for legibility on small screens */
+  body { -webkit-font-smoothing: antialiased; }
+</style>
+</head>
+<body class="bg-stone-50">
+  <div id="root"></div>
+
+  <noscript>
+    <div style="padding:2rem;text-align:center;font-family:system-ui">
+      This app needs JavaScript. Please enable it.
+    </div>
+  </noscript>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
