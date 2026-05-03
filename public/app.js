@@ -7,6 +7,7 @@ import { MEAL_PLAN, PHASES } from "./data/mealplan.js";
 import { IMAGES, MEAL_IMG, PANTRY_IMG } from "./data/images.js";
 import { MEAL_EXTRAS, WEEK_EXTRAS } from "./data/meal_extras.js";
 import { BREAKFASTS } from "./data/breakfasts.js";
+import { MEAL_TRANS, BREAKFAST_TRANS } from "./data/meal_translations.js";
 
 // Route all third-party images through images.weserv.nl: a free public proxy that
 // resizes, re-encodes to WebP, and caches at the edge. ~90% byte reduction vs raw originals.
@@ -396,24 +397,37 @@ function DinnerCard({ week, dinner, extras, imgUrl, cooked, note, onCookedToggle
         </svg>
       </button>
 
-      ${expanded && html`
+      ${expanded && (() => {
+        const trans = MEAL_TRANS[`${week.num}-${dinner.day}`] || {};
+        return html`
         <div class="px-4 md:px-5 pb-5 pt-1 space-y-4 border-t border-stone-100">
           <div>
-            <h4 class="text-xs font-bold uppercase tracking-wide text-stone-500 mb-1.5">Ingredients</h4>
-            <ul class="text-sm text-stone-700 space-y-0.5">
-              ${dinner.ingredients.map((i, idx) => html`<li key=${idx}>• ${i}</li>`)}
+            <h4 class="text-xs font-bold uppercase tracking-wide text-stone-500 mb-1.5">Ingredients <span class="text-stone-400 font-normal normal-case">· Nguyên liệu</span></h4>
+            <ul class="text-sm text-stone-700 space-y-1.5">
+              ${dinner.ingredients.map((i, idx) => html`
+                <li key=${idx}>
+                  <div>• ${i}</div>
+                  ${trans.ingredients?.[idx] && html`<div class="text-xs italic text-emerald-700 ml-3">${trans.ingredients[idx]}</div>`}
+                </li>
+              `)}
             </ul>
           </div>
           <div>
-            <h4 class="text-xs font-bold uppercase tracking-wide text-stone-500 mb-1.5">Steps</h4>
-            <ol class="text-sm text-stone-700 space-y-2 list-decimal list-inside marker:text-stone-400 marker:font-semibold">
-              ${dinner.steps.map((s, idx) => html`<li key=${idx} class="leading-relaxed">${s}</li>`)}
+            <h4 class="text-xs font-bold uppercase tracking-wide text-stone-500 mb-1.5">Steps <span class="text-stone-400 font-normal normal-case">· Cách làm</span></h4>
+            <ol class="text-sm text-stone-700 space-y-3 list-decimal list-inside marker:text-stone-400 marker:font-semibold">
+              ${dinner.steps.map((s, idx) => html`
+                <li key=${idx} class="leading-relaxed">
+                  ${s}
+                  ${trans.steps?.[idx] && html`<div class="text-xs italic text-emerald-700 mt-0.5 ml-5">${trans.steps[idx]}</div>`}
+                </li>
+              `)}
             </ol>
           </div>
           ${dinner.tip && html`
             <div class="bg-amber-50 border border-amber-200 rounded-lg p-3">
-              <div class="text-[10px] font-bold uppercase tracking-wide text-amber-800 mb-1">💡 The point</div>
+              <div class="text-[10px] font-bold uppercase tracking-wide text-amber-800 mb-1">💡 The point · Mẹo</div>
               <p class="text-sm text-amber-900 leading-relaxed">${dinner.tip}</p>
+              ${trans.tip && html`<p class="text-xs italic text-amber-700 leading-relaxed mt-1.5">${trans.tip}</p>`}
             </div>
           `}
           ${dinner.shopping && dinner.shopping.length > 0 && html`
@@ -445,7 +459,8 @@ function DinnerCard({ week, dinner, extras, imgUrl, cooked, note, onCookedToggle
             `}
           </div>
         </div>
-      `}
+      `;
+      })()}
     </article>
   `;
 }
@@ -678,28 +693,42 @@ function BreakfastCard({ breakfast: b, tried, onToggle }) {
           <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
         </svg>
       </button>
-      ${expanded && html`
+      ${expanded && (() => {
+        const trans = BREAKFAST_TRANS[b.id] || {};
+        return html`
         <div class="px-4 md:px-5 pb-5 pt-1 space-y-4 border-t border-stone-100">
           <div>
-            <h4 class="text-xs font-bold uppercase tracking-wide text-stone-500 mb-1.5">Ingredients</h4>
-            <ul class="text-sm text-stone-700 space-y-0.5">
-              ${b.ingredients.map((i, idx) => html`<li key=${idx}>• ${i}</li>`)}
+            <h4 class="text-xs font-bold uppercase tracking-wide text-stone-500 mb-1.5">Ingredients <span class="text-stone-400 font-normal normal-case">· Nguyên liệu</span></h4>
+            <ul class="text-sm text-stone-700 space-y-1.5">
+              ${b.ingredients.map((i, idx) => html`
+                <li key=${idx}>
+                  <div>• ${i}</div>
+                  ${trans.ingredients?.[idx] && html`<div class="text-xs italic text-emerald-700 ml-3">${trans.ingredients[idx]}</div>`}
+                </li>
+              `)}
             </ul>
           </div>
           <div>
-            <h4 class="text-xs font-bold uppercase tracking-wide text-stone-500 mb-1.5">Steps</h4>
-            <ol class="text-sm text-stone-700 space-y-2 list-decimal list-inside marker:text-stone-400 marker:font-semibold">
-              ${b.steps.map((s, idx) => html`<li key=${idx} class="leading-relaxed">${s}</li>`)}
+            <h4 class="text-xs font-bold uppercase tracking-wide text-stone-500 mb-1.5">Steps <span class="text-stone-400 font-normal normal-case">· Cách làm</span></h4>
+            <ol class="text-sm text-stone-700 space-y-3 list-decimal list-inside marker:text-stone-400 marker:font-semibold">
+              ${b.steps.map((s, idx) => html`
+                <li key=${idx} class="leading-relaxed">
+                  ${s}
+                  ${trans.steps?.[idx] && html`<div class="text-xs italic text-emerald-700 mt-0.5 ml-5">${trans.steps[idx]}</div>`}
+                </li>
+              `)}
             </ol>
           </div>
           ${b.tip && html`
             <div class="bg-amber-50 border border-amber-200 rounded-lg p-3">
-              <div class="text-[10px] font-bold uppercase tracking-wide text-amber-800 mb-1">💡 The point</div>
+              <div class="text-[10px] font-bold uppercase tracking-wide text-amber-800 mb-1">💡 The point · Mẹo</div>
               <p class="text-sm text-amber-900 leading-relaxed">${b.tip}</p>
+              ${trans.tip && html`<p class="text-xs italic text-amber-700 leading-relaxed mt-1.5">${trans.tip}</p>`}
             </div>
           `}
         </div>
-      `}
+      `;
+      })()}
     </article>
   `;
 }
