@@ -5,6 +5,8 @@ import htm from "https://esm.sh/htm@3.1.1";
 import { PANTRY, PANTRY_CATEGORIES_ORDER, STORES } from "./data/pantry.js";
 import { MEAL_PLAN, PHASES } from "./data/mealplan.js";
 import { IMAGES, MEAL_IMG, PANTRY_IMG } from "./data/images.js";
+import { MEAL_EXTRAS, WEEK_EXTRAS } from "./data/meal_extras.js";
+import { BREAKFASTS } from "./data/breakfasts.js";
 
 // Route all third-party images through images.weserv.nl: a free public proxy that
 // resizes, re-encodes to WebP, and caches at the edge. ~90% byte reduction vs raw originals.
@@ -21,6 +23,129 @@ const proxy = (url, w, h) => {
 // 2× the rendered size for retina displays.
 const mealImageUrl = (week, day) => proxy(IMAGES[MEAL_IMG[`${week.num}-${day}`]], 200, 200);
 const pantryImageUrl = (item) => proxy(IMAGES[PANTRY_IMG[item.id] || item.id], 160, 160);
+const breakfastImageUrl = (id) => proxy(IMAGES[id], 200, 200);
+const mealExtras = (week, day) => MEAL_EXTRAS[`${week.num}-${day}`] || {};
+
+// Fuzzy-match a shopping ingredient name → image-category slug.
+// First match wins. Patterns are intentionally broad so "Ribeye or NY strip"
+// and "Sirloin or flank" both land on a beef image.
+const INGREDIENT_RULES = [
+  // proteins (most-specific first)
+  [/\bground (beef|sirloin|chuck)/i,             "beef-ground"],
+  [/\bground pork/i,                              "pork-ground"],
+  [/\bground (lamb|chicken)/i,                   "lamb-ground"],
+  [/thin[- ]sliced beef|korean bbq|beef.*shabu/i,"beef-thin-sliced"],
+  [/thin[- ]sliced pork|pork shoulder.*sliced/i, "pork-shoulder-sliced"],
+  [/(ribeye|ny strip|sirloin|flank|chuck|beef)/i,"beef-raw"],
+  [/(boneless.*chicken|chicken thigh)/i,         "chicken-thigh-raw"],
+  [/chicken (drumstick|leg)/i,                   "chicken-drumstick"],
+  [/chicken breast/i,                             "chicken-breast-raw"],
+  [/pork belly/i,                                 "pork-belly-raw"],
+  [/pork chop/i,                                  "pork-chop-raw"],
+  [/(salmon|fillet)/i,                           "salmon-raw"],
+  [/(catfish)/i,                                 "catfish-raw"],
+  [/whole fish|branzino|rockfish/i,              "whole-fish-raw"],
+  [/shrimp/i,                                    "shrimp-raw"],
+  [/(pancetta)/i,                                "pancetta"],
+  [/(bacon)/i,                                   "bacon-strips"],
+  [/(char siu|chinese.*pork)/i,                  "char-siu"],
+  [/diced ham|ham\b/i,                           "ham-diced"],
+  // vegetables
+  [/bok choy/i,                                  "bok-choy"],
+  [/napa cabbage/i,                              "napa-cabbage"],
+  [/cabbage/i,                                   "green-cabbage"],
+  [/spinach/i,                                   "spinach"],
+  [/broccoli|gai lan|chinese broccoli/i,         "broccoli-head"],
+  [/water spinach|rau muống/i,                   "rau-muong"],
+  [/(cremini|button) mushroom|mushroom/i,        "mushrooms-cremini"],
+  [/bell pepper|red pepper|green pepper/i,       "bell-pepper-red"],
+  [/yellow onion|onion(?! ring)/i,               "onion-yellow"],
+  [/cherry tomato/i,                             "cherry-tomato"],
+  [/tomato/i,                                    "tomato-fresh"],
+  [/cucumber/i,                                  "cucumber-fresh"],
+  [/asian eggplant|japanese eggplant/i,          "eggplant-asian"],
+  [/eggplant/i,                                  "eggplant-globe"],
+  [/sweet potato/i,                              "sweet-potato"],
+  [/zucchini/i,                                  "zucchini"],
+  [/snap peas/i,                                 "snap-peas"],
+  [/(butter|iceberg|romaine).*lettuce|lettuce/i, "lettuce-butter"],
+  [/mint/i,                                      "mint-bunch"],
+  [/cilantro|coriander/i,                        "cilantro-bunch"],
+  [/thai basil/i,                                "thai-basil"],
+  [/basil/i,                                     "basil-fresh"],
+  [/parsley/i,                                   "parsley-bunch"],
+  [/sage/i,                                      "sage-fresh"],
+  [/bean sprouts?/i,                             "bean-sprouts"],
+  [/scallion|green onion/i,                      "scallions"],
+  [/lemongrass/i,                                "lemongrass-stalk"],
+  [/jalape[ñn]o|chili pepper/i,                  "jalapeno"],
+  [/green beans?/i,                              "green-beans"],
+  [/celery/i,                                    "celery-stalk"],
+  [/(apple|pear)/i,                              "apple-fuji"],
+  [/(carrot)/i,                                  "carrot-fresh"],
+  [/daikon/i,                                    "daikon"],
+  [/kabocha|squash/i,                            "sweet-potato"], // visual stand-in
+  // dairy & western pantry
+  [/lemon/i,                                     "lemons"],
+  [/lime/i,                                      "limes"],
+  [/eggs?\b/i,                                   "eggs"],
+  [/heavy cream/i,                               "heavy-cream-carton"],
+  [/whole milk|milk\b/i,                         "whole-milk"],
+  [/parmesan|parmigiano/i,                       "parmesan"],
+  [/pecorino/i,                                  "pecorino-romano"],
+  [/cheddar|cheese slice/i,                      "cheese-slices"],
+  [/butter/i,                                    "butter"],
+  [/mixed greens?/i,                             "mixed-greens-box"],
+  // asian pantry & specialty
+  [/coconut milk/i,                              "coconut-milk"],
+  [/coconut water/i,                             "coconut-water"],
+  [/tofu/i,                                      "tofu-block"],
+  [/(panko)/i,                                   "panko-breadcrumbs"],
+  [/tonkatsu/i,                                  "tonkatsu-sauce"],
+  [/tomato paste/i,                              "tomato-paste-can"],
+  [/star anise|cinnamon stick/i,                 "star-anise"],
+  [/(red curry paste|maesri)/i,                  "thai-red-curry-paste"],
+  [/(beni shoga|pickled.*ginger)/i,              "pickled-ginger"],
+  [/(gochugaru)/i,                               "gochugaru"],
+  [/kimchi/i,                                    "kimchi-jar"],
+  [/frozen dumpling/i,                           "frozen-dumplings-pack"],
+  [/wonton/i,                                    "wonton-frozen"],
+  [/scallion pancake/i,                          "scallion-pancake"],
+  [/pho concentrate|quoc viet/i,                 "pho-concentrate"],
+  [/(vietnamese )?p[âa]t[ée]/i,                  "vietnamese-pate"],
+  [/fried shallot|crispy shallot/i,              "crispy-shallots"],
+  [/peanut/i,                                    "crushed-peanuts"],
+  [/nori/i,                                      "nori-sheets"],
+  [/dumpling wrapper/i,                          "dumpling-wrappers"],
+  [/fresh ramen|ramen.*noodle/i,                 "fresh-ramen-noodles"],
+  [/dijon|mustard/i,                             "dijon-mustard"],
+  [/frozen.*fries|french fries/i,                "fries-frozen"],
+  [/frozen.*peas/i,                              "peas-frozen"],
+  [/brioche|burger bun/i,                        "brioche-buns"],
+  [/baguette/i,                                  "demi-baguette"],
+  [/arborio/i,                                   "arborio-rice"],
+  [/mirin/i,                                     "mirin-bottle"],
+  [/(white miso|miso)/i,                         "miso-white"],
+  [/saffron/i,                                   "saffron"],
+  [/white wine|wine/i,                           "white-wine-bottle"],
+  [/anchov/i,                                    "anchovy-fillets"],
+  [/caper/i,                                     "capers-jar"],
+  [/(kalamata|olive)/i,                          "olives-kalamata"],
+  [/pickle(s|d cucumber)/i,                      "pickles-jar"],
+  [/(canned.*tomato|crushed tomato|san marzano)/i,"canned-tomatoes"],
+  [/tamarind/i,                                  "tamarind-paste"],
+  [/(rice vermicelli|bún|bun)\b/i,               "rice-vermicelli"],
+  [/pho.*noodle|banh pho/i,                      "pho-noodles"],
+  [/(pineapple)/i,                               "apple-fuji"], // visual stand-in
+  [/sirloin|beef/i,                              "beef-raw"],   // catch-all
+];
+
+const ingredientImageUrl = (name) => {
+  for (const [re, slug] of INGREDIENT_RULES) {
+    if (re.test(name)) return proxy(IMAGES[slug], 120, 120);
+  }
+  return null;
+};
 
 const html = htm.bind(React.createElement);
 const { useState, useEffect, useMemo } = React;
@@ -75,9 +200,10 @@ function App() {
   const set = (patch) => setState((s) => ({ ...s, ...patch }));
 
   const tabs = [
-    { id: "plan",   label: "Meal Plan",   icon: "📅" },
-    { id: "shop",   label: "Shopping",    icon: "🛒" },
-    { id: "pantry", label: "Pantry",      icon: "🧂" },
+    { id: "plan",      label: "Dinners",   icon: "📅" },
+    { id: "breakfast", label: "Breakfast", icon: "🍳" },
+    { id: "shop",      label: "Shopping",  icon: "🛒" },
+    { id: "pantry",    label: "Pantry",    icon: "🧂" },
   ];
 
   return html`
@@ -85,9 +211,10 @@ function App() {
       <${Header} />
       <${TabBar} tabs=${tabs} active=${state.activeTab} onSelect=${(id) => set({ activeTab: id })} />
       <main class="max-w-5xl mx-auto px-4 md:px-6 py-4 md:py-8">
-        ${state.activeTab === "plan"   && html`<${MealPlanView}   state=${state} set=${set} />`}
-        ${state.activeTab === "shop"   && html`<${ShoppingView}   state=${state} set=${set} />`}
-        ${state.activeTab === "pantry" && html`<${PantryView}     state=${state} set=${set} />`}
+        ${state.activeTab === "plan"      && html`<${MealPlanView}  state=${state} set=${set} />`}
+        ${state.activeTab === "breakfast" && html`<${BreakfastView} state=${state} set=${set} />`}
+        ${state.activeTab === "shop"      && html`<${ShoppingView}  state=${state} set=${set} />`}
+        ${state.activeTab === "pantry"    && html`<${PantryView}    state=${state} set=${set} />`}
       </main>
     </div>
   `;
@@ -109,7 +236,7 @@ function Header() {
 function TabBar({ tabs, active, onSelect }) {
   return html`
     <nav class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-stone-200 print:hidden">
-      <div class="max-w-5xl mx-auto px-2 md:px-6 grid grid-cols-3 md:flex md:gap-2 md:py-2">
+      <div class="max-w-5xl mx-auto px-1 md:px-6 grid grid-cols-4 md:flex md:gap-2 md:py-2">
         ${tabs.map((t) => {
           const isActive = active === t.id;
           return html`
@@ -138,6 +265,7 @@ function MealPlanView({ state, set }) {
   const activeWeekNum = state.activeWeek || auto;
   const week = MEAL_PLAN.find((w) => w.num === activeWeekNum) || MEAL_PLAN[0];
   const phase = PHASES[week.phase];
+  const weekExtras = WEEK_EXTRAS[week.num] || {};
 
   const totalCooked = useMemo(
     () => MEAL_PLAN.reduce((sum, w) => sum + w.dinners.filter((d) => state.cooked[`${w.num}-${d.day}`]).length, 0),
@@ -162,8 +290,13 @@ function MealPlanView({ state, set }) {
           <span class="text-xs text-stone-500">${formatDate(week.start)} – ${formatDate(week.end)}</span>
           <span class="text-xs text-stone-500">• ${phase.household} ${phase.household === 1 ? "person" : "people"}</span>
         </div>
-        <h2 class="text-xl md:text-2xl font-bold text-stone-900 mb-2">Week ${week.num} — ${week.theme}</h2>
-        <p class="text-sm text-stone-600 leading-relaxed">${week.goal}</p>
+        <h2 class="text-xl md:text-2xl font-bold text-stone-900">Week ${week.num} — ${week.theme}</h2>
+        ${weekExtras.themeVn && html`<p class="text-sm italic text-emerald-700 mb-2">Tuần ${week.num} — ${weekExtras.themeVn}</p>`}
+        <p class="text-sm text-stone-600 leading-relaxed mt-2">${week.goal}</p>
+        ${weekExtras.goalVn && html`<p class="text-sm italic text-stone-500 leading-relaxed mt-1.5">${weekExtras.goalVn}</p>`}
+        <p class="text-xs text-stone-500 mt-3 pt-3 border-t border-stone-100">
+          🍱 Cook 2× the listed amounts (×${phase.household * 2} for ${phase.household} ${phase.household === 1 ? "person" : "people"} ÷ 2 sittings = dinner + tomorrow's lunch).
+        </p>
       </section>
 
       <div class="space-y-3">
@@ -172,6 +305,7 @@ function MealPlanView({ state, set }) {
             key=${`${week.num}-${dinner.day}`}
             week=${week}
             dinner=${dinner}
+            extras=${mealExtras(week, dinner.day)}
             imgUrl=${mealImageUrl(week, dinner.day)}
             cooked=${!!state.cooked[`${week.num}-${dinner.day}`]}
             note=${state.notes[`${week.num}-${dinner.day}`] || ""}
@@ -218,9 +352,12 @@ function WeekSelector({ weeks, active, onSelect, autoNum, totalCooked }) {
   `;
 }
 
-function DinnerCard({ week, dinner, imgUrl, cooked, note, onCookedToggle, onNoteChange }) {
+function DinnerCard({ week, dinner, extras, imgUrl, cooked, note, onCookedToggle, onNoteChange }) {
   const [expanded, setExpanded] = useState(false);
   const [showNotes, setShowNotes] = useState(!!note);
+
+  const vnName = extras.nameVn || dinner.vn;
+  const calories = extras.calories;
 
   return html`
     <article class=${`bg-white rounded-2xl border ${cooked ? "border-emerald-300 bg-emerald-50/40" : "border-stone-200"} overflow-hidden transition-colors`}>
@@ -246,12 +383,13 @@ function DinnerCard({ week, dinner, imgUrl, cooked, note, onCookedToggle, onNote
           />
         `}
         <div class="flex-1 min-w-0">
-          <div class="flex items-baseline gap-2 flex-wrap">
+          <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs font-bold text-stone-500">${dinner.day}</span>
-            <span class="text-xs text-stone-400">• ${dinner.time}</span>
+            <span class="text-xs text-stone-400">· ${dinner.time}</span>
+            ${calories && html`<span class="text-[10px] font-semibold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">~${calories} cal</span>`}
           </div>
           <h3 class=${`font-semibold text-stone-900 leading-snug mt-0.5 ${cooked ? "line-through opacity-60" : ""}`}>${dinner.name}</h3>
-          ${dinner.vn && html`<p class="text-xs text-stone-500 italic mt-0.5">${dinner.vn}</p>`}
+          ${vnName && html`<p class="text-xs italic text-emerald-700 mt-0.5 leading-snug">${vnName}</p>`}
         </div>
         <svg class=${`w-5 h-5 text-stone-400 shrink-0 transition-transform ${expanded ? "rotate-180" : ""}`} viewBox="0 0 20 20" fill="currentColor">
           <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
@@ -444,17 +582,27 @@ function ShoppingStore({ title, subtitle, color, items, state, set, itemKey }) {
           const key = itemKey(item);
           const checked = !!state.shopped[key];
           const allQty = item.qtyList.length > 1 ? item.qtyList.join(" + ") : item.qtyList[0];
+          const img = ingredientImageUrl(item.name);
           return html`
             <li
               key=${key}
-              class=${`flex items-start gap-3 px-4 md:px-5 py-3 cursor-pointer hover:bg-stone-50 transition-colors ${checked ? "opacity-50" : ""}`}
+              class=${`flex items-center gap-3 px-4 md:px-5 py-3 cursor-pointer hover:bg-stone-50 transition-colors ${checked ? "opacity-50" : ""}`}
               onClick=${() => set({ shopped: { ...state.shopped, [key]: !checked } })}
             >
-              <div class=${`mt-0.5 shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
+              <div class=${`shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
                 checked ? `bg-${color}-600 border-${color}-600` : "border-stone-300"
               }`}>
                 ${checked && html`<svg class="w-3 h-3 text-white" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>`}
               </div>
+              ${img ? html`
+                <img
+                  src=${img}
+                  alt=${item.name}
+                  loading="lazy"
+                  class=${`w-12 h-12 shrink-0 rounded-md object-cover bg-stone-100 ${checked ? "grayscale" : ""}`}
+                  onError=${(e) => { e.target.style.display = "none"; }}
+                />
+              ` : html`<div class="w-12 h-12 shrink-0 rounded-md bg-stone-100 flex items-center justify-center text-stone-300">🥬</div>`}
               <div class="flex-1 min-w-0">
                 <div class=${`text-sm font-medium text-stone-900 ${checked ? "line-through" : ""}`}>${item.name}</div>
                 <div class="text-xs text-stone-500 mt-0.5">${allQty} <span class="text-stone-400">— for ${item.meals.join(", ")}</span></div>
@@ -464,6 +612,95 @@ function ShoppingStore({ title, subtitle, color, items, state, set, itemKey }) {
         })}
       </ul>
     </section>
+  `;
+}
+
+// ═══════════════════════ BREAKFAST VIEW ═══════════════════════
+// Rotation menu — pick whatever fits the morning. Targeting 700–900 cal,
+// 30g+ protein each, ≤10 min active prep. Daily-gym-fueling.
+function BreakfastView({ state, set }) {
+  return html`
+    <div class="space-y-4">
+      <section class="bg-white rounded-2xl border border-stone-200 p-5 md:p-6">
+        <h2 class="text-xl md:text-2xl font-bold text-stone-900">Breakfast rotation</h2>
+        <p class="text-sm italic text-emerald-700 mb-2">Bữa sáng xoay vòng</p>
+        <p class="text-sm text-stone-600 leading-relaxed">
+          Fast (mostly &lt; 10 min), high-protein (30g+), 700–900 cal each. Pick whichever fits the morning.
+          Day target: <span class="font-semibold">~3000 kcal</span> = ~750 breakfast + ~900 lunch (last night's dinner)
+          + ~400 snacks + ~950 dinner.
+        </p>
+        <p class="text-xs italic text-stone-500 leading-relaxed mt-1.5">
+          Mục tiêu ngày: ~3000 kcal — bữa sáng nhanh, đủ đạm cho lịch tập gym 3 ngày tập / 1 ngày nghỉ.
+        </p>
+      </section>
+
+      <div class="space-y-3">
+        ${BREAKFASTS.map((b) => html`
+          <${BreakfastCard}
+            key=${b.id}
+            breakfast=${b}
+            tried=${!!state.cooked[`bf-${b.id}`]}
+            onToggle=${() => set({ cooked: { ...state.cooked, [`bf-${b.id}`]: !state.cooked[`bf-${b.id}`] } })}
+          />
+        `)}
+      </div>
+    </div>
+  `;
+}
+
+function BreakfastCard({ breakfast: b, tried, onToggle }) {
+  const [expanded, setExpanded] = useState(false);
+  const img = breakfastImageUrl(b.id);
+  return html`
+    <article class=${`bg-white rounded-2xl border ${tried ? "border-emerald-300 bg-emerald-50/40" : "border-stone-200"} overflow-hidden`}>
+      <button onClick=${() => setExpanded(!expanded)} class="w-full text-left p-3 md:p-4 flex items-start gap-3 hover:bg-stone-50">
+        <div
+          onClick=${(e) => { e.stopPropagation(); onToggle(); }}
+          class=${`mt-1 shrink-0 w-6 h-6 rounded-md border-2 flex items-center justify-center cursor-pointer ${tried ? "bg-emerald-600 border-emerald-600" : "border-stone-300"}`}
+        >
+          ${tried && html`<svg class="w-4 h-4 text-white" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>`}
+        </div>
+        ${img && html`
+          <img src=${img} alt=${b.name} loading="lazy"
+               class=${`w-16 h-16 md:w-20 md:h-20 shrink-0 rounded-lg object-cover bg-stone-100 ${tried ? "opacity-60 grayscale" : ""}`}
+               onError=${(e) => { e.target.style.display = "none"; }} />
+        `}
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs text-stone-400">${b.time}</span>
+            <span class="text-[10px] font-semibold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">~${b.calories} cal</span>
+            <span class="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded">${b.protein}g protein</span>
+          </div>
+          <h3 class=${`font-semibold text-stone-900 leading-snug mt-0.5 ${tried ? "line-through opacity-60" : ""}`}>${b.name}</h3>
+          ${b.nameVn && html`<p class="text-xs italic text-emerald-700 mt-0.5 leading-snug">${b.nameVn}</p>`}
+        </div>
+        <svg class=${`w-5 h-5 text-stone-400 shrink-0 transition-transform ${expanded ? "rotate-180" : ""}`} viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+        </svg>
+      </button>
+      ${expanded && html`
+        <div class="px-4 md:px-5 pb-5 pt-1 space-y-4 border-t border-stone-100">
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wide text-stone-500 mb-1.5">Ingredients</h4>
+            <ul class="text-sm text-stone-700 space-y-0.5">
+              ${b.ingredients.map((i, idx) => html`<li key=${idx}>• ${i}</li>`)}
+            </ul>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wide text-stone-500 mb-1.5">Steps</h4>
+            <ol class="text-sm text-stone-700 space-y-2 list-decimal list-inside marker:text-stone-400 marker:font-semibold">
+              ${b.steps.map((s, idx) => html`<li key=${idx} class="leading-relaxed">${s}</li>`)}
+            </ol>
+          </div>
+          ${b.tip && html`
+            <div class="bg-amber-50 border border-amber-200 rounded-lg p-3">
+              <div class="text-[10px] font-bold uppercase tracking-wide text-amber-800 mb-1">💡 The point</div>
+              <p class="text-sm text-amber-900 leading-relaxed">${b.tip}</p>
+            </div>
+          `}
+        </div>
+      `}
+    </article>
   `;
 }
 

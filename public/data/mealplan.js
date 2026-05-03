@@ -231,8 +231,10 @@ export const MEAL_PLAN = [
 
 {
   num: 4, start: "2026-05-25", end: "2026-05-29", phase: "solo-beginner",
-  theme: "Pasta week — five pillars",
-  goal: "Pasta is fast weeknight dinner. Master the 5 mother sauces of weeknight pasta.",
+  theme: "Quick noodle bowls — pasta meets Asian",
+  themeVn: "Tuần mì nhanh — pasta gặp châu Á",
+  goal: "Five fast noodle dinners under 30 min — two Italian pastas (aglio-olio, carbonara) and three Asian noodle bowls. Build a 'tired-Wednesday' repertoire.",
+  goalVn: "Năm bữa mì nhanh dưới 30 phút — hai mì Ý cổ điển và ba bát mì châu Á. Xây vốn các bữa tối 'mệt giữa tuần'.",
   dinners: [
     m("Mon", "Aglio e olio (garlic-oil spaghetti)", "", "15 min",
       ["100 g spaghetti", "4 cloves garlic", "Red pepper flakes", "Parsley OR scallion", "Olive oil, salt, parmesan, lemon"],
@@ -246,31 +248,33 @@ export const MEAL_PLAN = [
       "Pasta water is liquid gold — its starch is what makes the oil cling to noodles instead of pooling.",
       [{ n: "Parsley (or use scallion)", q: "1 small bunch", s: "wf" }]
     ),
-    m("Tue", "Tomato + basil spaghetti (real San Marzano)", "", "25 min",
-      ["100 g spaghetti", "½ can crushed San Marzanos (~1 cup)", "3 cloves garlic", "Fresh basil OR dried", "Olive oil, butter, salt, parmesan"],
+    m("Tue", "Bún thịt nướng — Vietnamese grilled pork rice noodle bowl", "Bún thịt nướng", "30 min (15 marinate)",
+      ["½ lb pork shoulder thin-sliced (or pork chops)", "Marinade: 2 stalks lemongrass + 3 cloves garlic + shallot + 2 tbsp fish sauce + 2 tbsp sugar + 1 tbsp soy + 1 tbsp oil + pepper", "1 pack rice vermicelli (bún)", "Lettuce, cucumber, mint, cilantro", "Pickled carrot+daikon (rice vinegar+sugar+salt)", "Crushed peanuts (KP)", "Fried shallots", "Nước chấm (4 tbsp fish sauce + 4 tbsp lime + 4 tbsp sugar + 8 tbsp warm water + minced garlic + chili)"],
       [
-        "Slice garlic. Sauté in 2 tbsp olive oil, low heat, until pale gold.",
-        "Add tomatoes + ½ tsp salt + pinch sugar. Simmer 12 min, stirring.",
-        "Off heat: 1 tbsp butter, swirl in. Tear basil into sauce.",
-        "Cook spaghetti in heavily salted water; reserve ½ cup water; drain.",
-        "Toss pasta in sauce 60 sec, splash pasta water if dry. Serve with parmesan."
+        "Marinate pork 15 min minimum (longer = better). Mince lemongrass white parts ultra-fine.",
+        "Boil bún 4 min; rinse cold; drain. Quick-pickle shredded carrot+daikon.",
+        "Stir-fry pan very hot. 1 tbsp oil. Sear pork in single layer 90 sec/side until caramelized. Don't crowd — work in batches.",
+        "Bowl: bún → lettuce + cucumber + herbs around the edge → pork on top → pickled veg.",
+        "Drizzle nước chấm + crushed peanuts + fried shallots. Mix at the table."
       ],
-      "The butter at the end is non-negotiable — it transforms the sauce from acidic to glossy and round.",
-      [{ n: "Fresh basil", q: "small clamshell", s: "wf" }]
+      "Bún thịt nướng is the Saigon weeknight bowl. Multiple textures, build-your-own, light enough that you don't food-coma. Brother will ask for this.",
+      [{ n: "Pork shoulder thin-sliced", q: "½ lb", s: "kp" }, { n: "Rice vermicelli (bún)", q: "1 pack", s: "kp" }, { n: "Lemongrass", q: "2 stalks", s: "kp" }, { n: "Lettuce", q: "1 head", s: "wf" }, { n: "Mint", q: "1 bunch", s: "wf" }, { n: "Cilantro", q: "1 bunch", s: "wf" }, { n: "Cucumber", q: "1", s: "wf" }, { n: "Carrot", q: "1", s: "wf" }, { n: "Limes", q: "2", s: "wf" }]
     ),
-    m("Wed", "Penne alla cream + parmesan + spinach", "", "20 min",
-      ["100 g penne", "½ cup heavy cream", "2 cloves garlic", "1 handful baby spinach", "Olive oil, butter, parmesan, black pepper, lemon"],
+    m("Wed", "Hong Kong soy-sauce chow mein with chicken", "Mì xào xì dầu kiểu Hồng Kông", "20 min",
+      ["6 oz dried Chinese egg noodles (thin)", "½ lb chicken thigh, sliced thin", "1 cup bean sprouts", "3 scallions cut in 2-inch lengths", "1 tsp grated ginger", "Sauce: 2 tbsp light soy + 1 tbsp dark soy + 1 tsp sesame oil + 1 tsp sugar + ¼ cup chicken broth (water + Knorr)"],
       [
-        "Boil penne in salted water.",
-        "In pan: 1 tbsp butter + 1 tbsp oil + sliced garlic, low. After 2 min add cream + ¼ cup pasta water + ½ tsp salt + pepper. Simmer 4 min until slightly thickened.",
-        "Add spinach, wilt 30 sec.",
-        "Drain penne (reserve ¼ cup water). Toss in sauce 60 sec.",
-        "Off heat: handful parmesan + lemon zest. Plate."
+        "Marinate chicken: 1 tsp soy + 1 tsp cornstarch + ½ tsp pepper + 1 tsp oil + minced ginger. 5 min.",
+        "Par-boil noodles 90 sec (al dente — they finish in the pan); drain; toss with 1 tsp oil to prevent sticking.",
+        "Whisk sauce ingredients in a small bowl.",
+        "Pan smoking-hot. 1 tbsp oil. Spread noodles in flat layer; press down; don't move 90 sec until bottoms golden + crisp. Flip; another 60 sec. Slide onto plate.",
+        "Same pan, 1 tbsp oil. Sear chicken 90 sec; toss 90 sec until cooked.",
+        "Add scallion whites + bean sprouts; toss 30 sec.",
+        "Return noodles + pour sauce; toss 30 sec to coat. Scallion greens on top."
       ],
-      "Cream sauces split if you boil them hard. Keep it at a gentle simmer. Always finish with cheese OFF the heat.",
-      [{ n: "Baby spinach", q: "5 oz bag", s: "wf" }]
+      "Crispy noodles on the bottom + soft on top is the HK signature. The trick is don't move them once you press them down — just listen for the sizzle drop.",
+      [{ n: "Chicken thigh (boneless)", q: "½ lb", s: "wf" }, { n: "Bean sprouts", q: "small bag", s: "kp" }, { n: "Scallion", q: "1 bunch", s: "wf" }]
     ),
-    m("Thu", "Spaghetti carbonara (real, no cream)", "", "25 min",
+    m("Thu", "Spaghetti carbonara (real, no cream)", "Mì Ý carbonara", "25 min",
       ["100 g spaghetti", "2 oz pancetta or thick bacon, diced", "1 whole egg + 1 yolk", "30 g grated parmesan + extra", "Black pepper, salt"],
       [
         "Whisk 1 egg + 1 yolk + 30 g grated parm + lots of cracked pepper in a big bowl.",
@@ -283,17 +287,16 @@ export const MEAL_PLAN = [
       "The hot pasta cooks the eggs into a sauce; if the pan is too hot, you get scrambled eggs. Trust the pasta-water-residual-heat method.",
       [{ n: "Pancetta or thick bacon", q: "4 oz", s: "wf" }]
     ),
-    m("Fri", "Pesto pasta (cheat: store-bought pesto, upgraded)", "", "12 min",
-      ["100 g penne", "3 tbsp store-bought basil pesto", "Cherry tomatoes (1 cup)", "1 clove garlic", "Olive oil, parmesan, lemon, salt"],
+    m("Fri", "Gyudon — Japanese beef rice bowl", "Gyudon - Cơm thịt bò Nhật", "15 min",
+      ["½ lb thinly-sliced beef (Korean BBQ cut at KP works)", "1 yellow onion, sliced thin", "Sauce: ¾ cup water + 1 tsp Hondashi + 3 tbsp soy + 3 tbsp mirin + 1 tbsp sugar + 1 tsp grated ginger", "2 cups cooked rice", "Scallion, optional soft-boiled egg, optional pickled red ginger (beni shoga, KP)"],
       [
-        "Boil penne. Halve tomatoes.",
-        "In pan: 1 tbsp olive oil + sliced garlic, low. Add tomatoes + pinch salt; cook 4 min until slack and juicy.",
-        "Reserve ½ cup pasta water; drain pasta.",
-        "Off heat: 3 tbsp pesto + tomatoes + pasta + ¼ cup pasta water. Toss.",
-        "Lemon squeeze + parmesan."
+        "Cook 2 cups rice. Slice onion thin half-moons.",
+        "In pan: combine sauce ingredients + onion. Bring to simmer; cook covered 5 min until onion is translucent and soft.",
+        "Add beef, separating slices into the broth. Simmer 3 min — beef should JUST cook through, not boil hard.",
+        "Ladle beef + onion + a few spoons of sauce over rice. Top with scallion + soft-boiled egg + pickled ginger if you have it."
       ],
-      "Store-bought pesto + fresh tomatoes + lemon = better than 90% of restaurant pesto. The acid wakes it up.",
-      [{ n: "Basil pesto (jar)", q: "1 jar", s: "wf" }, { n: "Cherry tomatoes", q: "1 pint", s: "wf" }]
+      "Gyudon is the Japanese answer to 'cheap fast filling weeknight dinner.' 15 minutes flat. Yoshinoya in a bowl — but better because the meat is fresher and you control the salt.",
+      [{ n: "Thin-sliced beef (Korean BBQ cut)", q: "½ lb", s: "kp" }, { n: "Yellow onion", q: "1", s: "wf" }, { n: "Pickled red ginger (beni shoga)", q: "1 small jar (optional)", s: "kp" }]
     ),
   ]
 },
